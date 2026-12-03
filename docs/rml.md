@@ -86,7 +86,7 @@ mappings: mapping.ttl
 morph-kgc config.ini
 ```
 
-Relative paths in a mapping, like `films.csv` here, are resolved against the directory you run Morph-KGC from, not against the directory of the mapping file.
+Relative paths in a mapping, like `films.csv` here, are resolved against the directory you run Morph-KGC from, not against the directory of the mapping file. To resolve a path against the directory of the mapping file, describe the source with `rml:source [ a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "films.csv" ]`.
 
 The result, in [N-Triples](https://www.w3.org/TR/n-triples/):
 
@@ -402,7 +402,7 @@ rml:logicalSource [
 <http://example.com/film/2> <http://www.w3.org/2000/01/rdf-schema#label> "M" .
 ```
 
-A JSON reference is a **dot-separated path of keys** from the record, and a reference to an array produces one term per element:
+A JSON reference is a **dot-separated path of keys** from the record (a key with a space is written in bracket notation, `$['Country Code']`), and a reference to an array produces one term per element:
 
 ``` turtle
 rml:predicateObjectMap [
@@ -423,7 +423,7 @@ rml:predicateObjectMap [
 <http://example.com/film/2> <http://example.com/genre> "Thriller" .
 ```
 
-A reference may also start with `$.`, as in `rml:reference "$.title"` or `rml:template "http://example.com/film/{$.id}"`, which is how the RML test cases write them. Any other JSONPath syntax in a reference, such as `$.genres[*]`, matches nothing and produces no triples. A record whose referenced key is missing or `null` produces no term for that term map, and the other predicate-object maps of the record are unaffected.
+A reference may also start with `$.`, as in `rml:reference "$.title"` or `rml:template "http://example.com/film/{$.id}"`, which is how the RML test cases write them. Any other JSONPath syntax in a reference, such as `$.genres[*]`, matches nothing and produces no triples. An integer of a JSON file gives an `xsd:integer` literal (`"1927"^^xsd:integer`); other values give plain literals. A record whose referenced key is missing or `null` produces no term for that term map, and the other predicate-object maps of the record are unaffected.
 
 XML works the same way with `rml:XPath`, and `@` reads an attribute:
 
