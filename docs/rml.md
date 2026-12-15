@@ -423,7 +423,7 @@ rml:predicateObjectMap [
 <http://example.com/film/2> <http://example.com/genre> "Thriller" .
 ```
 
-A reference may also start with `$.`, as in `rml:reference "$.title"` or `rml:template "http://example.com/film/{$.id}"`, which is how the RML test cases write them. Any other JSONPath syntax in a reference, such as `$.genres[*]`, matches nothing and produces no triples. A record whose referenced key is missing or `null` produces no term for that term map, and the other predicate-object maps of the record are unaffected.
+A reference may also start with `$.`, as in `rml:reference "$.title"` or `rml:template "http://example.com/film/{$.id}"`, which is how the RML test cases write them. A reference can also hold a JSONPath **filter**, which picks values out of an array of the record: if a film has `"crew": [{ "job": "Director", "name": "Fritz Lang" }, { "job": "Writer", "name": "Thea von Harbou" }]`, the reference `crew[?(@.job=='Writer')].name` gives `Thea von Harbou`. A filter that selects several values gives one term per value, and one that selects nothing gives no term. Any other JSONPath syntax in a reference, such as `$.genres[*]`, matches nothing and produces no triples. A record whose referenced key is missing or `null` produces no term for that term map, and the other predicate-object maps of the record are unaffected.
 
 XML works the same way with `rml:XPath`, and `@` reads an attribute:
 
