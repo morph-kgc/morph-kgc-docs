@@ -592,7 +592,7 @@ In-memory data can only be passed through the **[library](https://morph-kgc.read
 
 {==
 
-*__Note:__ double quotes are removed from the string values of a DataFrame, so `The "Big" Sleep` is mapped as `The Big Sleep`.*
+*__Note:__ a string value of a DataFrame wrapped in double quotes is read without them, so `"Metropolis"` is mapped as `Metropolis`; quotes inside a value are kept, so `The "Big" Sleep` stays as it is.*
 
 ==}
 
