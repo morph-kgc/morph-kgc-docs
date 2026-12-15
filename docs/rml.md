@@ -1501,6 +1501,8 @@ mappings:
 
 `str1` is the reference in this mapping and `str2` the one in the mapping it joins. The long form of the function is `function: grel:toUpperCase` followed by `parameters: [[grel:valueParameter, $(title)]]`.
 
+A condition with any other function, one that returns `true` or `false`, generates the term only for the records where it holds, and a list of conditions must all hold. For example, an object with `condition: {function: grel:string_startsWith, parameters: [[grel:valueParameter, $(year)], [grel:string_sub, "192"]]}` is generated for Metropolis (1927) but not for M (1931).
+
 Both serializations are mapped by the same engine and neither is faster. Use YARRRML to write mappings by hand, Turtle when mappings are generated or validated by other RDF tools.
 
 ## R2RML and Legacy Vocabularies
