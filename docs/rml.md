@@ -86,7 +86,7 @@ mappings: mapping.ttl
 morph-kgc config.ini
 ```
 
-Relative paths in a mapping, like `films.csv` here, are resolved against the directory you run Morph-KGC from, not against the directory of the mapping file.
+Relative paths in a mapping, like `films.csv` here, are resolved against the directory you run Morph-KGC from, not against the directory of the mapping file. To resolve a path against the directory of the mapping file, describe the source with `rml:source [ a rml:RelativePathSource ; rml:root rml:MappingDirectory ; rml:path "films.csv" ]`.
 
 The result, in [N-Triples](https://www.w3.org/TR/n-triples/):
 
@@ -402,7 +402,7 @@ rml:logicalSource [
 <http://example.com/film/2> <http://www.w3.org/2000/01/rdf-schema#label> "M" .
 ```
 
-A JSON reference is a **dot-separated path of keys** from the record, and a reference to an array produces one term per element:
+A JSON reference is a **dot-separated path of keys** from the record (a reference to a single top-level key may also use bracket notation, as in `$['Original Title']`), and a reference to an array produces one term per element:
 
 ``` turtle
 rml:predicateObjectMap [
@@ -423,7 +423,9 @@ rml:predicateObjectMap [
 <http://example.com/film/2> <http://example.com/genre> "Thriller" .
 ```
 
-A reference may also start with `$.`, as in `rml:reference "$.title"` or `rml:template "http://example.com/film/{$.id}"`, which is how the RML test cases write them. A reference can also hold a JSONPath **filter**, which picks values out of an array of the record: if a film has `"crew": [{ "job": "Director", "name": "Fritz Lang" }, { "job": "Writer", "name": "Thea von Harbou" }]`, the reference `crew[?(@.job=='Writer')].name` gives `Thea von Harbou`. A filter that selects several values gives one term per value, and one that selects nothing gives no term. Any other JSONPath syntax in a reference, such as `$.genres[*]`, matches nothing and produces no triples. A record whose referenced key is missing or `null` produces no term for that term map, and the other predicate-object maps of the record are unaffected.
+A reference may also start with `$.`, as in `rml:reference "$.title"` or `rml:template "http://example.com/film/{$.id}"`, which is how the RML test cases write them. A reference can also hold a JSONPath **filter**, which picks values out of an array of the record: if a film has `"crew": [{ "job": "Director", "name": "Fritz Lang" }, { "job": "Writer", "name": "Thea von Harbou" }]`, the reference `crew[?(@.job=='Writer')].name` gives `Thea von Harbou`. A filter that selects several values gives one term per value, and one that selects nothing gives no term. Any other JSONPath syntax in a reference, such as `$.genres[*]`, matches nothing and produces no triples.
+
+A record whose referenced key is missing or `null` produces no term for that term map, and the other predicate-object maps of the record are unaffected. A reference whose values in a JSON file are all integers, like `year`, gives `xsd:integer` literals (`"1927"^^xsd:integer`); other values give plain literals, as do the JSON references of mapping files that use the legacy RML or R2RML namespace.
 
 XML works the same way with `rml:XPath`, and `@` reads an attribute:
 
@@ -592,7 +594,7 @@ In-memory data can only be passed through the **[library](https://morph-kgc.read
 
 {==
 
-*__Note:__ a string value of a DataFrame wrapped in double quotes is read without them, so `"Metropolis"` is mapped as `Metropolis`; quotes inside a value are kept, so `The "Big" Sleep` stays as it is.*
+*__Note:__ double quotes around a whole string value of a DataFrame are removed, so `"Metropolis"` is mapped as `Metropolis`; quotes inside a value are kept, as in `The "Big" Sleep`.*
 
 ==}
 
@@ -658,6 +660,24 @@ rml:objectMap [
 ```
 
 A child record that matches no parent record produces no triple, and one that matches several produces one triple per match.
+
+`rml:child` and `rml:parent` are shortcuts for `rml:childMap [ rml:reference ... ]` and `rml:parentMap [ rml:reference ... ]`. Written in full, either side can also be a template or a constant. A constant on one side keeps only the records whose value on the other side equals it, so this links only the films of Austrian directors:
+
+``` turtle
+rml:objectMap [
+    rml:parentTriplesMap <#DirectorMapping> ;
+    rml:joinCondition [ rml:child "director" ; rml:parent "id" ] ;
+    rml:joinCondition [
+        rml:childMap  [ rml:constant "Austria" ] ;
+        rml:parentMap [ rml:reference "country" ]
+    ]
+]
+```
+
+``` ntriples
+<http://example.com/film/1> <http://example.com/directedBy> <http://example.com/director/1> .
+<http://example.com/film/2> <http://example.com/directedBy> <http://example.com/director/1> .
+```
 
 The two sources need not be of the same kind, and joining a CSV file against a database table is the cheapest way to integrate data that has never shared a system. A `db_url` applies to every logical source of its section of the configuration file, though, so the file and the table must be mapped in **separate sections**, and therefore in separate mapping files:
 
@@ -762,7 +782,7 @@ Morph-KGC ships a subset of the **[GREL functions](http://users.ugent.be/~bjdmee
 <http://example.com/film/3> <http://example.com/shoutedTitle> "RASHOMON" .
 ```
 
-Most built-in functions take their main value through **`grel:valueParameter`**, and some take further parameters, such as the separator `grel:p_string_sep` of `grel:string_split`. The complete set, with the parameter IRIs each one expects, is **[here](https://github.com/morph-kgc/morph-kgc/tree/main/src/morph_kgc/functions/grel)** — string, math, date, array and control functions. Functions that are Morph-KGC's own, such as hashing, UUIDs and `coalesce`, live in the `https://github.com/morph-kgc/morph-kgc/function/built-in.ttl#` namespace rather than the GREL one.
+Most built-in functions take their main value through **`grel:valueParameter`**, and some take further parameters, such as the separator `grel:p_string_sep` of `grel:string_split`. The parameter IRIs the RML test cases use, such as `grel:valueParam` and `grel:param_string_sep`, are accepted as well. The complete set, with the parameter IRIs each one expects, is **[here](https://github.com/morph-kgc/morph-kgc/tree/main/src/morph_kgc/functions/grel)** — string, math, date, array and control functions. Functions that are Morph-KGC's own, such as hashing, UUIDs and `coalesce`, live in the `https://github.com/morph-kgc/morph-kgc/function/built-in.ttl#` namespace rather than the GREL one.
 
 Functions **compose**: an input value map can itself be a function execution. This one lower-cases the genre and then drops the hyphen, to build a key:
 
@@ -1501,7 +1521,7 @@ mappings:
 
 `str1` is the reference in this mapping and `str2` the one in the mapping it joins. The long form of the function is `function: grel:toUpperCase` followed by `parameters: [[grel:valueParameter, $(title)]]`.
 
-A condition with any other function, one that returns `true` or `false`, generates the term only for the records where it holds, and a list of conditions must all hold. For example, an object with `condition: {function: grel:string_startsWith, parameters: [[grel:valueParameter, $(year)], [grel:string_sub, "192"]]}` is generated for Metropolis (1927) but not for M (1931).
+A condition with a function other than `equal`, one that returns `true` or `false`, generates the term only for the records where it holds, and a list of conditions must all hold; it cannot be added to a join. For example, an object with `value: $(title)` and `condition: {function: grel:string_startsWith, parameters: [[grel:valueParameter, $(year)], [grel:string_sub, "192"]]}` is generated for Metropolis (1927) but not for M (1931).
 
 Both serializations are mapped by the same engine and neither is faster. Use YARRRML to write mappings by hand, Turtle when mappings are generated or validated by other RDF tools.
 
